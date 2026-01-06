@@ -101,7 +101,10 @@ public class PnioHttpHandler<WorkflowState> implements Closeable, AutoCloseable 
         this.workflow = workflow;
         this.errorResponse = errorResponse;
 
-        Preconditions.checkArgument( this.threads <= Runtime.getRuntime().availableProcessors() );
+        // Allow up to 4x CPUs for I/O-bound workloads (RTB bidding)
+        // Formula: Nthreads = Ncpu * (1 + W/C) where W/C ~ 3 for network-bound services
+        Preconditions.checkArgument( this.threads <= Runtime.getRuntime().availableProcessors() * 4,
+            "threads %s <= availableProcessors() * 4 (%s)", this.threads, Runtime.getRuntime().availableProcessors() * 4 );
 
         this.queue = new SynchronousQueue<>( settings.cpuQueueFair );
 
